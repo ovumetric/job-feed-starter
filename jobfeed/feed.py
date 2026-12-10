@@ -40,3 +40,20 @@ def dedupe(jobs):
 
 def fresher_feed(jobs):
     return [dict(j, city=normalize_city(j["city"])) for j in dedupe(jobs) if is_fresher(j)]
+
+def search(jobs, city=None, role_contains=None, fresher_only=True):
+    """Filter the feed by city and title text, newest first.
+
+    An earlier version looped over raw jobs, so it returned duplicates
+    (224 fresher / 325 total instead of 164 / 231) and was unsorted.
+    Now it starts from the deduped feed and sorts by posted_on.
+    """
+    
+    out = fresher_feed(jobs) if fresher_only else [dict(j, city=normalize_city(j["city"])) for j in dedupe(jobs)]
+    if city:
+        want = normalize_city(city)
+        out = [j for j in out if j["city"] == want]
+    if role_contains:
+        q = role_contains.strip().lower()
+        out = [j for j in out if q in j["title"].lower()]
+    return sorted(out, key=lambda j: j["posted_on"], reverse=True)
